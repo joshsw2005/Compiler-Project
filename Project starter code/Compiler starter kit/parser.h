@@ -14,7 +14,11 @@ class parser {
     using S = symbol::symbol_type;
     using T = lille_type::lille_ty;
     bool have(S s) { return scan.have(s); }
-    void take(S s) { scan.must_be(s); }
+    void take(S s);
+    struct recovery_error {};
+    bool boundary();
+    void synchronize(bool declarations, token* start);
+    void restore(int scope, size_t depth, int loops);
     bool accept(S s) { if (have(s)) { take(s); return true; } return false; }
     [[noreturn]] void fail(int code);
     bool starts_statement();

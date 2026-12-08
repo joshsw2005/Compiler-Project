@@ -7,10 +7,38 @@
 #include "parser.h"
 #include <stdexcept>
 
-// Stop at the first syntax error (error recovery belongs to a later phase).
+// Panic-mode recovery: unwind the failed production to its enclosing list.
+void parser::take(S s) {
+    if (have(s)) { scan.get_token(); return; }
+    if (have(S::end_of_program)) { scan.must_be(s); throw recovery_error{}; }
+    if (!have(S::nul)) scan.must_be(s); // report the existing expected-token diagnostic
+    // Insert common missing delimiters when the next token is plausible.
+    if ((s == S::semicolon_sym && (starts_statement() || boundary() || have(S::begin_sym) || have(S::procedure_sym) || have(S::function_sym))) ||
+        (s == S::then_sym && starts_statement()) ||
+        (s == S::right_paren_sym && (have(S::semicolon_sym) || boundary() || have(S::then_sym) || have(S::loop_sym)))) return;
+    throw recovery_error{};
+}
+bool parser::boundary() {
+    return have(S::end_sym) || have(S::else_sym) || have(S::elsif_sym) || have(S::end_of_program);
+}
+void parser::restore(int scope, size_t depth, int loops) {
+    while (identifiers.get_current_scope() > scope) identifiers.exit_scope();
+    blocks.resize(depth);
+    loop_depth = loops;
+}
+void parser::synchronize(bool declarations, token* start) {
+    while (!boundary()) {
+        if (have(S::semicolon_sym)) { scan.get_token(); return; }
+        if (declarations && have(S::begin_sym)) return;
+        if (scan.this_token() != start && (declarations ?
+            (have(S::procedure_sym) || have(S::function_sym)) : starts_statement())) return;
+        scan.get_token();
+    }
+}
+
 [[noreturn]] void parser::fail(int code) {
-    errors.flag(scan.this_token(), code);
-    throw std::runtime_error("Parsing stopped at first syntax error");
+    if (!have(S::nul)) errors.flag(scan.this_token(), code);
+    throw recovery_error{};
 }
 
 bool parser::starts_statement() {
@@ -30,6 +58,7 @@ bool parser::starts_expression() {
 void parser::parse() {
     register_predefined_functions();
     scan.get_token(); // Prime the scanner exactly once.
+    try {
     take(S::program_sym);
     auto program = current_identifier();
     program.type = T::type_prog;
@@ -43,11 +72,21 @@ void parser::parse() {
     blocks.pop_back();
     take(S::semicolon_sym);
     take(S::end_of_program);
+    } catch (const recovery_error&) {
+        restore(0, 0, 0);
+        while (!have(S::end_of_program)) scan.get_token();
+    }
 }
 void parser::block() {
     // FIRST(declaration) = identifier, procedure, function.
     while (have(S::identifier) || have(S::procedure_sym) || have(S::function_sym))
-        declaration();
+    {
+        auto* start = scan.this_token();
+        int scope = identifiers.get_current_scope(), loops = loop_depth;
+        size_t depth = blocks.size();
+        try { declaration(); }
+        catch (const recovery_error&) { restore(scope, depth, loops); synchronize(true, start); }
+    }
     take(S::begin_sym);
     statement_list();
     take(S::end_sym);
@@ -87,7 +126,7 @@ parser::T parser::type() {
     if (accept(S::string_sym)) return T::type_string;
     if (accept(S::boolean_sym)) return T::type_boolean;
 
-    fail(78);
+    fail(96);
 }
 void parser::parameters() {
     parameter();
@@ -99,7 +138,7 @@ void parser::parameter() {
     lille_kind::lille_knd mode;
     if (accept(S::value_sym)) mode = lille_kind::value_param;
     else if (accept(S::ref_sym)) mode = lille_kind::ref_param;
-    else fail(79);
+    else fail(94);
     if (blocks.back().type == T::type_func && mode == lille_kind::ref_param)
         semantic_error("Function parameters must be passed by value");
     T t = type();
@@ -162,11 +201,14 @@ void parser::declaration() {
 }
 void parser::statement_list() {
     // A statement list is nonempty. The semicolon is mandatory after each statement.
-    if (!starts_statement()) fail(80);
-    do {
-        statement();
-        take(S::semicolon_sym);
-    } while (starts_statement());
+    if (boundary()) { if (!have(S::end_of_program)) errors.flag(scan.this_token(), 80); return; }
+    while (!boundary()) {
+        auto* start = scan.this_token();
+        int scope = identifiers.get_current_scope(), loops = loop_depth;
+        size_t depth = blocks.size();
+        try { statement(); take(S::semicolon_sym); }
+        catch (const recovery_error&) { restore(scope, depth, loops); synchronize(false, start); }
+    }
 }
 void parser::statement() {
     if (have(S::identifier)) {
@@ -367,7 +409,7 @@ identifier_info* parser::require_identifier(const string& name) {
     return result;
 }
 
-// Report the first semantic error and stop compilation.
+// Report semantic errors and resume at the enclosing recovery boundary.
 [[noreturn]] void parser::semantic_error(const string& message) {
     token* current = scan.this_token();
 
@@ -376,7 +418,8 @@ identifier_info* parser::require_identifier(const string& name) {
          << ", Position: " << current->get_pos_on_line()
          << endl;
 
-    throw std::runtime_error("Semantic analysis stopped");
+    errors.flag(current, 128);
+    throw recovery_error{};
 }
 
 identifier_info parser::current_identifier() {

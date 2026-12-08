@@ -204,7 +204,12 @@ bool process_command_line(int argc, char *argv[]) {
 			id_tab = new id_table(err);
 			scan = new scanner(source_filename, id_tab, err);
 			parser syntax_parser(*scan, *err, *id_tab);
-			syntax_parser.parse();
+			try { syntax_parser.parse(); }
+            catch (const error_limit_reached&) {
+                cerr << "Error limit reached; compilation stopped." << endl;
+                if (listing_required) err->generate_listing();
+                return 1;
+            }
 
 
 			// Create a symbol_table object
@@ -227,6 +232,7 @@ bool process_command_line(int argc, char *argv[]) {
 			time_span = duration_cast < milliseconds > (stop - start);
 
 			cout << "Execution completed in " << time_span.count() << " milliseconds with " << err->error_count() << " errors found." << endl;
+            return err->error_count() ? 1 : 0;
 		}
 		catch (lille_exception &e)
 		{
