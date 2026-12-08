@@ -6,6 +6,13 @@
  *      Author: Michael OUdshoorn
  */
 
+// Joshua Wijesinghe
+// CSC-4510 - Programming Languages
+// Updated error handler declarations to support improved
+// error reporting and safe termination during error recovery.
+
+
+
 #ifndef ERROR_HANDLER_H_
 #define ERROR_HANDLER_H_
 

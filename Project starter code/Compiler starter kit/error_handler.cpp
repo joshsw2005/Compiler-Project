@@ -6,6 +6,11 @@
  *      Author: Michael Oudshoorn
  */
 
+// Joshua Wijesinghe
+// CSC-4510 - Programming Languages
+// Updated error reporting for lexical, syntax, and semantic
+// errors and implemented safe handling of the error limit.
+
 
 #include <iostream>
 #include <fstream>

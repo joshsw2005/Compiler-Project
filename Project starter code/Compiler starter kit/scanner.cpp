@@ -6,6 +6,11 @@
  *      Author: Michael Oudshoorn
  */
 
+// Joshua Wijesinghe
+// CSC-4510 - Programming Languages
+// Updated numeric literal validation, improved lexical error
+// reporting, and integrated scanner behavior with error recovery.
+
 
 #include <iostream>
 #include <fstream>
