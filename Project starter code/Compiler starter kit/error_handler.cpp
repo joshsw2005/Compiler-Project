@@ -209,6 +209,10 @@ void error_handler::initialize_error_messages()
 	error_message[122] = "Formal and actual parameter types do not match.";
 	error_message[123] = "Functions can only have value parameters.";
 	error_message[124] = "Empty strings are not allowed.";
+    error_message[125] = "Exponent requires an explicit + or - sign.";
+    error_message[126] = "Malformed numeric literal: unexpected decimal point.";
+    error_message[127] = "Numeric literal requires a digit before the decimal point.";
+    error_message[128] = "Static semantic error (see diagnostic).";
 
 }
 
@@ -262,6 +266,7 @@ void error_handler::add_error_to_list(int line, int pos, int err)
 void error_handler::flag(int line_number, int pos_on_line, int error_no)
 // Error detected by scanner at specified position.
 {
+	if (error_num >= error_limit) throw error_limit_reached{};
 	error_num++;
 	if (error_num <= error_limit)
 	{
@@ -276,6 +281,7 @@ void error_handler::flag(token* tok, int error_no)
 {
 	// Generate an error message and retain the token and message in an appropriate data structure
 	// so that a listing file can be generated at the completion of the compilation.
+	if (error_num >= error_limit) throw error_limit_reached{};
 	error_num++;
 	if (error_num <= error_limit)
 	{

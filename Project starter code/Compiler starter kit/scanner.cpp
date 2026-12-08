@@ -582,9 +582,13 @@ void scanner::scan_digit()
             number_text += next_char;
             get_char();
         }
+        else {
+            error->flag(current_line_number, current_pos_on_line, 125);
+            bad_number = true;
+        }
         if (eoln_flag || !isdigit(static_cast<unsigned char>(next_char)))
         {
-            error->flag(current_line_number, current_pos_on_line, 64);
+            if (!bad_number) error->flag(current_line_number, current_pos_on_line, 64);
             bad_number = true;
         }
         while (!eoln_flag && isdigit(static_cast<unsigned char>(next_char)))
@@ -599,6 +603,12 @@ void scanner::scan_digit()
         }
     }
 
+    if (!eoln_flag && next_char == '.' && following_char() != '.') {
+        if (!bad_number) error->flag(current_line_number, current_pos_on_line, 126);
+        bad_number = true;
+        while (!eoln_flag && (isdigit(static_cast<unsigned char>(next_char)) ||
+               (next_char == '.' && following_char() != '.'))) get_char();
+    }
     if (bad_number)
     {
         current_symbol = new symbol(symbol::nul);
@@ -691,6 +701,13 @@ void scanner::scan_special_symbol()
 			current_symbol = new symbol(symbol::range_sym);
 			get_char();
 		}
+		else if (isdigit(static_cast<unsigned char>(following_char()))) {
+            error->flag(current_line_number, current_pos_on_line, 127);
+            current_symbol = new symbol(symbol::nul);
+            get_char();
+            while (!eoln_flag && isdigit(static_cast<unsigned char>(next_char))) get_char();
+            return;
+        }
 		else
 		{
 			// illegal symbol
@@ -733,7 +750,7 @@ void scanner::scan_special_symbol()
 		error->flag(current_line_number, current_pos_on_line, 74); 	// illegal character.
 		break;
 	}
-	get_char();	// get the next character
+	if (!eoln_flag) get_char();	// get the next character
 
 }
 

@@ -19,6 +19,8 @@
 
 using namespace std;
 
+struct error_limit_reached {};
+
 class error_handler {
 private:
 	error_handler();									// Construct. No source file listed. Use cin.
