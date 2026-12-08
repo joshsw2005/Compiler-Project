@@ -4,6 +4,7 @@
  */
 #ifndef PARSER_H
 #define PARSER_H
+#include <initializer_list>
 #include "scanner.h"
 #include "error_handler.h"
 #include "id_table.h"
@@ -17,6 +18,8 @@ class parser {
     void take(S s);
     struct recovery_error {};
     bool boundary();
+    bool in_set(std::initializer_list<S> tokens);
+    bool test_and_skip(std::initializer_list<S> first, std::initializer_list<S> follow, int code);
     void synchronize(bool declarations, token* start);
     void restore(int scope, size_t depth, int loops);
     bool accept(S s) { if (have(s)) { take(s); return true; } return false; }

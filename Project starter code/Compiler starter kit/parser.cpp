@@ -18,6 +18,19 @@ void parser::take(S s) {
         (s == S::right_paren_sym && (have(S::semicolon_sym) || boundary() || have(S::then_sym) || have(S::loop_sym)))) return;
     throw recovery_error{};
 }
+// Scheme 2: FIRST resumes this production; FOLLOW leaves the token for its caller.
+bool parser::in_set(std::initializer_list<S> tokens) {
+    for (S token : tokens) if (have(token)) return true;
+    return false;
+}
+bool parser::test_and_skip(std::initializer_list<S> first,
+                           std::initializer_list<S> follow, int code) {
+    if (in_set(first)) return true;
+    if (!have(S::nul)) errors.flag(scan.this_token(), code);
+    while (!have(S::end_of_program) && !in_set(first) && !in_set(follow))
+        scan.get_token();
+    return in_set(first);
+}
 bool parser::boundary() {
     return have(S::end_sym) || have(S::else_sym) || have(S::elsif_sym) || have(S::end_of_program);
 }
@@ -344,6 +357,21 @@ parser::T parser::factor() {
     return t;
 }
 parser::T parser::primary() {
+    // FIRST(primary), and FOLLOW(primary) including enclosing expression delimiters.
+    // Statement starters other than identifiers are extra synchronization points.
+    if (!test_and_skip(
+        {S::not_sym, S::odd_sym, S::left_paren_sym, S::identifier,
+         S::integer, S::real_num, S::strng, S::true_sym, S::false_sym, S::eof_sym},
+        {S::power_sym, S::asterisk_sym, S::slash_sym, S::and_sym,
+         S::plus_sym, S::minus_sym, S::or_sym, S::ampersand_sym,
+         S::equals_sym, S::not_equals_sym, S::less_than_sym, S::less_or_equal_sym,
+         S::greater_than_sym, S::greater_or_equal_sym, S::in_sym, S::range_sym,
+         S::comma_sym, S::right_paren_sym, S::semicolon_sym, S::then_sym,
+         S::loop_sym, S::end_sym, S::else_sym, S::elsif_sym, S::end_of_program,
+         S::exit_sym, S::return_sym, S::read_sym, S::write_sym, S::writeln_sym,
+         S::null_sym, S::if_sym, S::while_sym, S::for_sym}, 84))
+        throw recovery_error{};
+
     if (accept(S::not_sym)) { require_boolean(expression()); return T::type_boolean; }
     if (accept(S::odd_sym)) {
         if (expression() != T::type_integer) semantic_error("ODD requires integer");
