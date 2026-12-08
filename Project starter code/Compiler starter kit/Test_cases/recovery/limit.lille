@@ -1,0 +1,6 @@
+program limits is
+pragma error_limit(1);
+begin
+ write ;
+ write ;
+end limits;

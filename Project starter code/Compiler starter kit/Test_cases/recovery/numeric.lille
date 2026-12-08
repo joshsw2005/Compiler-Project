@@ -1,0 +1,16 @@
+program numbers is
+x : integer;
+r : real;
+begin
+ x := 12E3;
+ r := 12.5E2;
+ r := 12.34.56;
+ r := 1e+02.3;
+ r := .9;
+ x := 12E-3;
+ x := 12E+3;
+ r := 12.5E-2;
+ for i in 1..10 loop
+   writeln(i);
+ end loop;
+end numbers;

@@ -1,0 +1,4 @@
+program truncated is
+begin
+ if true then
+  null;

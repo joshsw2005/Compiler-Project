@@ -1,0 +1,13 @@
+program recovery is
+x : integer;
+begin
+ x := ;
+ x := 2
+ writeln(x);
+ x := "wrong";
+ if true then
+   x := ;
+   writeln(x);
+ end if;
+ x := 3;
+end recovery;
