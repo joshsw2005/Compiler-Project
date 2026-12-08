@@ -1,0 +1,6 @@
+program firsttest is
+x : integer;
+begin
+ x := : "wrong";
+ x := 3;
+end firsttest;

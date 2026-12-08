@@ -1,0 +1,7 @@
+program followtest is
+x : integer;
+begin
+ if true then
+   x := : end if;
+ x := "wrong";
+end followtest;
